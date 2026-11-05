@@ -124,9 +124,34 @@ never appears.
 old site's own pictures. The hero is currently an aerial of the Beechmont
 connector construction, which is not what that band wants long term.
 
-**The palette does not match the logo.** The logo is maroon and orange; Jarvis
-is still on its stock blue for buttons, links and headings. Worth setting the
-theme's primary and secondary colours from the logo.
+**The palette comes from the logo**, set in `scripts/branding.php`. Primary is
+the logo's maroon `#98012e`; Secondary is its orange darkened to `#a85d14`,
+because the logo's own `#de7a1a` scores 3.04:1 against white and Jarvis puts
+white text on Secondary buttons and Secondary links on white, both of which
+need 4.5:1. The darkened value scores 4.95:1, and every pair the theme checks
+clears 4.5:1 (lowest is that one; the rest are 8.8:1 or better). The footer is
+a very dark maroon rather than Jarvis's stock black.
+
+These are config, so **anything set by hand on
+`/admin/appearance/settings/jarvis` is wiped by the next rebuild.** Change the
+colours in `branding.php`.
+
+Jarvis only ties link colour to Primary inside its coloured sections and
+cards; plain content keeps Bootstrap's compiled blue. An asset_injector
+stylesheet (`flmsp_links`) sets it on `.jarvis-content`, scoped so the dark
+footer and the coloured sections keep the link colours they compute for
+contrast.
+
+**Section archives are cards.** A views page gets no container from Jarvis —
+`page.html.twig` goes edge-to-edge when a page has no sidebars so Canvas
+columns can bleed — so News, Trail Safety and History ran flush against the
+viewport edge, with each article as loose text and whatever size its hero
+banner happened to be. `section_view()` now boxes the view and crops the
+images, and the `flmsp_article_cards` stylesheet gives equal-height cards. The
+"Read More" link lost the full article title from its visible text and keeps it
+in a `visually-hidden` span, so screen readers can still tell a page full of
+them apart. The document library is boxed the same way, in its own stylesheet,
+with a wider maximum so the four-column table does not wrap.
 
 **Dates come from the Joomla database.** The public pages exposed dates only
 through the home-page RSS feed, which covers News alone — nothing at all for

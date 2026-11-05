@@ -60,6 +60,39 @@ else {
 }
 echo "site identity set\n";
 
+// ----------------------------------------------------------------- palette
+// Taken from the logo: #98012e is its lettering, #de7a1a the diamond frame.
+// The orange is darkened to #a85d14 because the logo's own orange scores only
+// 3.04:1 against white, and Jarvis paints white text on Secondary buttons and
+// uses Secondary for links on white — both need 4.5:1. #a85d14 keeps the hue
+// and scores 4.95:1. Every pair below was checked the same way; the theme's
+// settings form shows the same figures live.
+//
+// These live in config, so a rebuild wipes anything set by hand on
+// /admin/appearance/settings/jarvis. Change the colours here, not there.
+\Drupal::configFactory()->getEditable('jarvis.settings')
+  ->set('jarvis_color_primary', '#98012e')
+  ->set('jarvis_color_secondary', '#a85d14')
+  ->set('jarvis_color_heading', '#98012e')
+  ->set('jarvis_color_title_bg', '#98012e')
+  ->set('jarvis_color_title_text', '#ffffff')
+  // The logo sits on white, so the header band stays white and its links
+  // carry the maroon instead.
+  ->set('jarvis_color_header_bg', '#ffffff')
+  ->set('jarvis_color_header_text', '#1a1a1a')
+  ->set('jarvis_color_header_link', '#98012e')
+  // Stock Jarvis ships a black footer; a very dark maroon ties it to the logo
+  // and still clears white text by 16:1.
+  ->set('jarvis_color_footer_bg', '#4a0117')
+  ->set('jarvis_color_footer_text', '#ffffff')
+  // Section background options, unused by the current pages but left on brand
+  // rather than the stock fluorescent orange and green.
+  ->set('jarvis_color_bg_1', '#fdf1e3')
+  ->set('jarvis_color_bg_2', '#faeef1')
+  ->save();
+echo "palette set from the logo\n";
+
+
 // ---------------------------------------------------------------- footer
 // Jarvis renders the footer from a Canvas page_region, not from blocks, so a
 // block placed in the "footer" region is simply never output. The region's
@@ -161,11 +194,57 @@ if (!$injector->load('flmsp_document_library')) {
     . "}\n"
     . ".doc-library table > caption:first-of-type {\n"
     . "  padding-top: 0.25rem;\n"
+    . "}\n"
+    // A views page gets no container from the theme (page.html.twig goes
+    // edge-to-edge without sidebars), so the library ran flush against the
+    // viewport edge. Bootstrap's .container would cut the four-column table
+    // down until every category wrapped onto two lines, so it gets its own
+    // wider box instead.
+    . ".doc-library {\n"
+    . "  max-width: 1600px;\n"
+    . "  margin-inline: auto;\n"
+    . "  padding-inline: 1.5rem;\n"
+    . "}\n"
+    // The exposed filter's submit button is a bare core input, which renders
+    // as an unstyled grey box next to the theme's own buttons.
+    . ".doc-library .form-submit {\n"
+    . "  background: var(--bs-primary);\n"
+    . "  border: 1px solid var(--bs-primary);\n"
+    . "  color: #fff;\n"
+    . "  border-radius: 0.375rem;\n"
+    . "  padding: 0.375rem 0.75rem;\n"
     . "}\n",
     'conditions' => [],
     'theme' => 'jarvis',
   ])->save();
   echo "document library stylesheet added\n";
+}
+
+// The section archives (News, Trail Safety, History) are views pages, and a
+// views page gets no card chrome: every article was loose text in a grid cell,
+// with whatever size its hero banner happened to be. Equal-height cards and
+// one cropped image height turn that into a readable listing. The class comes
+// from section_view() in setup.php.
+if (!$injector->load('flmsp_article_cards')) {
+  $injector->create([
+    'id' => 'flmsp_article_cards',
+    'label' => 'FLMSP article cards',
+    'code' => ".flmsp-cards .views-view-responsive-grid__item-inner {\n  height: 100%;\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  padding: 1rem;\n  border: 1px solid rgba(0, 0, 0, 0.125);\n  border-radius: 0.5rem;\n  background: #fff;\n}\n.flmsp-cards .views-field-field-hero-banner {\n  margin: -1rem -1rem 0;\n}\n.flmsp-cards .views-field-field-hero-banner img {\n  display: block;\n  width: 100%;\n  height: 190px;\n  object-fit: cover;\n  border-radius: 0.5rem 0.5rem 0 0;\n}\n.flmsp-cards .views-field-title {\n  font-size: 1.15rem;\n  font-weight: 700;\n  line-height: 1.3;\n}\n.flmsp-cards .views-field-field-body {\n  flex: 1 1 auto;\n}\n.flmsp-cards .views-field-view-node {\n  margin-top: auto;\n}\n",
+    'conditions' => [],
+    'theme' => 'jarvis',
+  ])->save();
+  echo "article card stylesheet added\n";
+}
+
+if (!$injector->load('flmsp_links')) {
+  $injector->create([
+    'id' => 'flmsp_links',
+    'label' => 'FLMSP link colour',
+    'code' => "/* Jarvis ties link colour to Primary only inside coloured sections and\n   cards; plain content keeps Bootstrap's compiled blue, which is why every\n   listing read blue against a maroon site. Scoped to the content wrapper so\n   the dark footer and the coloured sections, which set their own link colour\n   for contrast, are left alone. */\n.jarvis-content {\n  --bs-link-color: #98012e;\n  --bs-link-color-rgb: 152, 1, 46;\n  --bs-link-hover-color: #6f0122;\n}\n",
+    'conditions' => [],
+    'theme' => 'jarvis',
+  ])->save();
+  echo "link colour stylesheet added\n";
 }
 
 echo "done\n";

@@ -215,6 +215,37 @@ function section_view(string $id, string $label, string $section, string $path, 
     unset($body);
   }
 
+  // page.html.twig goes edge-to-edge when a page has no sidebars, so Canvas
+  // columns can bleed full width. A views page gets no container from that,
+  // and the listing ran flush against the viewport edge. Box it here.
+  // flmsp-cards is the hook for the card styling in branding.php.
+  $display['default']['display_options']['css_class'] = 'container blog-block flmsp-cards';
+
+  // Stock Jarvis drops a 220px thumbnail into a ~400px cell, so the archive
+  // was a ragged mix of sizes. A larger source, cropped to one height in CSS,
+  // makes the grid read as a row of cards. The picture links to the article
+  // like the title does.
+  if (isset($display['default']['display_options']['fields']['field_hero_banner'])) {
+    $img = &$display['default']['display_options']['fields']['field_hero_banner'];
+    $img['settings']['image_style'] = 'large';
+    $img['settings']['image_link'] = 'content';
+    unset($img);
+  }
+
+  // 'Read More - <the whole title>' under a card whose title is already a
+  // link is noise, and the long ones wrapped to three lines. The title stays
+  // for screen readers, which need more than 'Read More' to tell a page full
+  // of these links apart.
+  if (isset($display['default']['display_options']['fields']['view_node'])) {
+    $more = &$display['default']['display_options']['fields']['view_node'];
+    $more['alter']['text'] = '<strong>Read More</strong><span class="visually-hidden"> - {{ title_1 }}</span>';
+    unset($more);
+  }
+
+  // Three columns at 200px minimum put cards edge to edge on a wide screen.
+  $display['default']['display_options']['style']['options']['cell_min_width'] = 280;
+  $display['default']['display_options']['style']['options']['grid_gutter'] = 32;
+
   // The teaser block keeps 3 items; the archive page gets a real pager.
   $display['page_1'] = [
     'id' => 'page_1',
