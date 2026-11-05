@@ -22,3 +22,14 @@
 # jarvis_ai overlay key entities hold PLAINTEXT API keys — local-only, never
 # commit. Scoped to the key files so other AI config (agents/providers) tracks.
 /recipes/jarvis_ai/config/key.key.*.yml
+
+# The crawled copy of the old Joomla site: 245 MB of PDFs and photos.
+# Rebuild it with import/crawl/mirror.sh rather than tracking it.
+/import/assets/
+/import/crawl/mirror/
+/import/crawl/pager/
+/import/crawl/feeds/
+/import/crawl/urls.txt
+
+# Playwright screenshots taken while checking the build.
+/.playwright-mcp/

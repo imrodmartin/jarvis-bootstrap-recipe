@@ -1,0 +1,171 @@
+# littlemiamistatepark.org — Joomla 3 → Drupal 11
+
+A rebuild of the Friends of the Little Miami State Park site on Drupal 11 with
+Drupal Canvas and the Jarvis theme. Everything on the site is produced by
+scripts from crawled data, so the whole thing can be rebuilt from scratch:
+
+```bash
+./scripts/rebuild.sh
+```
+
+That drops the database, reinstalls Drupal, applies the Jarvis recipe and runs
+the build scripts in order. No content is hand-entered through the UI.
+
+Local URL: https://lmsp.ddev.site (admin / admin)
+
+## What came across
+
+| | Count |
+|---|---|
+| News articles | 58 |
+| Safe Trails columns | 55 |
+| History articles | 16 |
+| Basic pages | 12 |
+| Documents in the library | 55 |
+| Meeting minutes (2014–2026) | 107 |
+| Images | 348 |
+
+Every PDF on the old site was captured — 165 document files in all, verified
+against every document link in the crawled HTML (one, a fillable volunteer
+agreement, was missing from the mirror and fetched directly).
+
+## How it is put together
+
+**Articles** are one content type (Jarvis `blog`) plus a `field_section` list
+field with three values: News, Trail Safety, History. Three views filter on it:
+`/news`, `/trail-safety`, `/history`. One content type, not three, because
+nothing but the listing differs.
+
+**Documents** are core Media of the `document` type with two added fields:
+`field_doc_category` (a taxonomy, so the client can add categories) and
+`field_doc_date`. No wrapper content type — Media already holds a file, has a
+name, a canonical page and a library UI for adding more.
+
+Two views read that one pool:
+
+- `/documents` — a sortable table with a title search and a category filter.
+- `/meeting-minutes` — the same documents filtered to the two Minutes
+  categories, grouped by year, newest first.
+
+**Displaying the PDFs.** The document title links straight to the file, which
+the browser opens in its own PDF viewer — that already does zoom, text search,
+print and download, on desktop and mobile, with no library to ship or maintain.
+The table carries the file name, size and date so a reader knows what they are
+about to open. Each file is stored under a name made from its title, so a saved
+download reads `trail-adopters-guide-full-version.pdf` rather than the old
+site's `trail_adopter_guide_v2.10_rev2015.11.21.pdf`.
+
+If inline previews are ever wanted, the upgrade path is a field formatter
+rendering an `<iframe>`; nothing here has to change for it.
+
+**The front page** is a Canvas page built from Jarvis components, in the order
+a visitor actually needs: trail conditions and closures first (the single most
+common reason someone opens this site), then the scale of the thing, then
+plan-a-visit cards, who the Friends are, the latest news, how to help, and the
+volunteer tools. The old home page was one paragraph followed by a paginated
+list of every news item ever posted.
+
+Every number on it is sourced from the old site, not invented: 50 miles and
+"all-volunteer" from the old home page copy, 1.3M trail visits from "2017 Trail
+Usage Tops 1.3 Million", four Buckeye Trail Towns from the Morrow article.
+
+**Old URLs still work.** Articles and pages carry their old Joomla path as a
+second alias. The five listing pages became views, which cannot be reached by
+an alias, so each view has a second page display at its old path. Verified: a
+205-URL crawl of the local site returns zero failures, and the old
+`/volunteers/documents-forms`, `/volunteers/meetings`,
+`/park-and-trail/trail-safety`, `/park-and-trail/history-park-trail`,
+`/volunteers/archive2` and `/293-morrow-a-buckeye-trail-town` all resolve.
+
+## The build scripts
+
+| File | What it does |
+|---|---|
+| `scripts/rebuild.sh` | The whole thing, start to finish |
+| `scripts/setup.php` | Vocabulary, fields, the five views, date formats |
+| `import/import.php` | Articles, pages, documents, media, aliases |
+| `scripts/cleanup-and-menus.php` | Drops the Jarvis demo content, builds the menus |
+| `scripts/newsletter-form.php` | The newsletter Webform and its page |
+| `scripts/branding.php` | Site identity, footer, document-library CSS |
+| `scripts/frontpage.php` | The Canvas front page |
+
+Source data lives in `import/`: `sitedata.json` (pages and articles),
+`documents.json`, `meetings.json`, `joomla-content.json` (the article table,
+for dates and published state) and `assets/` (every file the old site served).
+`documents.json` is curated by hand — see below.
+
+`import/assets/` is **not** in git: it is 245 MB of the old site's PDFs and
+photos. Rebuild it on a fresh clone before the first `rebuild.sh`:
+
+```bash
+cd import/crawl && ./mirror.sh
+```
+
+That re-crawls the live Joomla site and regenerates `sitedata.json` and
+`meetings.json` along with the assets. It deliberately does not overwrite
+`documents.json`.
+
+## Things worth knowing
+
+**Images are placeholders.** The hero and section photos are the best of the
+old site's own pictures. The hero is currently an aerial of the Beechmont
+connector construction, which is not what that band wants long term.
+
+**Dates come from the Joomla database.** The public pages exposed dates only
+through the home-page RSS feed, which covers News alone — nothing at all for
+Safe Trails or History. A query export of `ivgzl_content` (kept as
+`import/joomla-content.json`, with the raw dump beside it) fills them in: all
+129 articles are now dated, none inferred. The 47 dates the RSS feed had
+already given agreed with the database exactly, which validates both.
+
+Two articles are imported unpublished, because they were not published on the
+old site either: "Anniversary Trail Ride" (archived) and the 404 page.
+
+**85 published articles were deliberately left out.** The database holds 237
+published articles; the public navigation linked 136 of them. The other 101
+are live and load fine by direct URL — they were simply unreachable by
+clicking, most of them linked from the Trail Mail email newsletter instead.
+Of those, 16 turned out to be pages or duplicates already carried over. The
+remaining 85 fall into two groups, and Rod's call on 2026-11-05 was to leave
+both where they are:
+
+- **48 feature articles**, 2015–2024, roughly seven a year: "Ghost on the
+  Trail", "Wheelchair Racer", "Ten Years of Trail Mail". Importing them as
+  News would roughly double that archive.
+- **25 "Trail Taste Adventure" entries**, all 2017–18: an eat-and-drink guide
+  to stops along the trail. Its menu item was trashed on the old site, so it
+  was retired on purpose.
+
+A further 36 articles are archived in Joomla (31 old homepage news, 5 in the
+Archive category); those were skipped too.
+
+Nothing was deleted on the Joomla side, so any of this can be pulled in later:
+the ids are listed in `import/orphan-groups.json`, and the bodies are still at
+`https://littlemiamistatepark.org/<id>-<alias>`.
+
+**Defects in the source site, carried over or worked around:**
+
+- The "Recommended Native Trees" plant list is a PNG, not a PDF, and its link
+  on the old page was broken. It is in the library as an image.
+- "Purchase Approval & Reimbursement" linked to the mileage policy PDF. The
+  library points at the correctly named file.
+- The word "Policies" on the Documents page had its first letter wrapped in a
+  stray link to the park management plan.
+- Seven news items were "Read more" teasers pointing at the real article. They
+  are dropped; every target was checked to exist first.
+- The Documents & Forms markup is damaged enough that no parser gets it right —
+  titles sit before the link, the link text is the revision date, and category
+  headings are coloured spans that are sometimes split mid-word. That page's
+  48 links were therefore read by hand into `import/documents.json`, and the
+  categories were taken from the folder each file lives in, which is clean.
+  `import/documents.generated.json` is what the parser produced, kept for
+  comparison only.
+
+**The newsletter form stores submissions, it does not email them.** The old
+Joomla form presumably mailed someone. Add a Webform email handler and a
+recipient before launch.
+
+**The Calendar page** keeps the old Google Calendar iframe unchanged.
+
+**Not done:** no redirect module (old URLs are handled by aliases and second
+view displays instead), no search page, no analytics, no production deploy.
