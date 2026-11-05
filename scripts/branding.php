@@ -61,18 +61,16 @@ else {
 echo "site identity set\n";
 
 // ----------------------------------------------------------------- palette
-// Taken from the logo: #98012e is its lettering, #de7a1a the diamond frame.
-// The orange is darkened to #a85d14 because the logo's own orange scores only
-// 3.04:1 against white, and Jarvis paints white text on Secondary buttons and
-// uses Secondary for links on white — both need 4.5:1. #a85d14 keeps the hue
-// and scores 4.95:1. Every pair below was checked the same way; the theme's
-// settings form shows the same figures live.
+// Primary is the logo's lettering, #98012e. Secondary stays Jarvis's navy:
+// the logo's orange was tried here and read badly at button and band size.
+// Navy clears white text by 14.2:1, and every pair below was checked the same
+// way; the theme's settings form shows the same figures live.
 //
 // These live in config, so a rebuild wipes anything set by hand on
 // /admin/appearance/settings/jarvis. Change the colours here, not there.
 \Drupal::configFactory()->getEditable('jarvis.settings')
   ->set('jarvis_color_primary', '#98012e')
-  ->set('jarvis_color_secondary', '#a85d14')
+  ->set('jarvis_color_secondary', '#1b2a4a')
   ->set('jarvis_color_heading', '#98012e')
   ->set('jarvis_color_title_bg', '#98012e')
   ->set('jarvis_color_title_text', '#ffffff')
@@ -85,9 +83,10 @@ echo "site identity set\n";
   // and still clears white text by 16:1.
   ->set('jarvis_color_footer_bg', '#4a0117')
   ->set('jarvis_color_footer_text', '#ffffff')
-  // Section background options, unused by the current pages but left on brand
-  // rather than the stock fluorescent orange and green.
-  ->set('jarvis_color_bg_1', '#fdf1e3')
+  // Section background options, unused by the current pages but left as quiet
+  // tints of the two brand colours rather than the stock fluorescent orange
+  // and green.
+  ->set('jarvis_color_bg_1', '#eef1f6')
   ->set('jarvis_color_bg_2', '#faeef1')
   ->save();
 echo "palette set from the logo\n";
@@ -234,6 +233,18 @@ if (!$injector->load('flmsp_article_cards')) {
     'theme' => 'jarvis',
   ])->save();
   echo "article card stylesheet added\n";
+}
+
+// Pagers, floated images in imported bodies, and embedded forms.
+if (!$injector->load('flmsp_prose')) {
+  $injector->create([
+    'id' => 'flmsp_prose',
+    'label' => 'FLMSP pager and prose',
+    'code' => "/* Core's pager markup carries no Bootstrap classes, so it rendered as a\n   bulleted list of page numbers under the archives. */\n.pager__items {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.25rem;\n  justify-content: center;\n  list-style: none;\n  margin: 2rem 0 0;\n  padding: 0;\n}\n.pager__item a {\n  display: block;\n  padding: 0.375rem 0.75rem;\n  border: 1px solid rgba(0, 0, 0, 0.15);\n  border-radius: 0.375rem;\n}\n.pager__item.is-active a,\n.pager__item a:hover,\n.pager__item a:focus {\n  background: var(--bs-primary);\n  border-color: var(--bs-primary);\n  color: #fff;\n}\n\n/* Core's align filter floats an image and stops there, so body text ran\n   straight into the picture it wraps. flow-root keeps a float from\n   escaping the bottom of its article. */\n.jarvis-wysiwyg {\n  display: flow-root;\n}\n.jarvis-wysiwyg .align-left {\n  margin: 0.25rem 1.5rem 1rem 0;\n  max-width: 45%;\n}\n.jarvis-wysiwyg .align-right {\n  margin: 0.25rem 0 1rem 1.5rem;\n  max-width: 45%;\n}\n@media (max-width: 575.98px) {\n  .jarvis-wysiwyg .align-left,\n  .jarvis-wysiwyg .align-right {\n    float: none;\n    max-width: 100%;\n    margin: 0 0 1rem;\n  }\n}\n\n/* Embedded third-party forms (the Volgistics volunteer application) come\n   over from Joomla with no width of their own. */\n.jarvis-wysiwyg iframe {\n  max-width: 100%;\n  border: 0;\n}\n",
+    'conditions' => [],
+    'theme' => 'jarvis',
+  ])->save();
+  echo "pager and prose stylesheet added\n";
 }
 
 if (!$injector->load('flmsp_links')) {

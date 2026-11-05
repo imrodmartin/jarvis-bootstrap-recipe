@@ -176,8 +176,42 @@ $rewrite = function (string $body) use ($imageFor, $fileFor, $aliases): array {
   }
   $body = str_replace('href="https://littlemiamistatepark.org/', 'href="/', $body);
 
+  // Joomla's editor coloured its own headings and sized them in points. That
+  // styling fights the site palette, so a paragraph that is nothing but a
+  // sized span becomes a real heading, and the leftover colour and size
+  // declarations are dropped everywhere else.
+  // The sized span often shares its paragraph with the illustration above it,
+  // so the image is kept and only the span becomes the heading.
+  $body = preg_replace(
+    '#<p>(?:\s|&nbsp;)*((?:<drupal-media[^>]*></drupal-media>)?)(?:\s*<br\s*/?>)*(?:\s|&nbsp;)*'
+    . '<span[^>]*style="[^"]*font-size:\s*(?:1[3-9]|[2-9]\d)pt[^"]*"[^>]*>(.*?)</span>(?:\s|&nbsp;)*</p>#is',
+    '$1<h2>$2</h2>',
+    $body
+  );
+  $body = preg_replace_callback('#\sstyle="([^"]*)"#i', function ($m) {
+    $keep = [];
+    foreach (explode(';', $m[1]) as $decl) {
+      $decl = trim($decl);
+      if ($decl === '' || preg_match('/^(?:color|font-size|font-family|background(?:-color)?)\s*:/i', $decl)) {
+        continue;
+      }
+      $keep[] = $decl;
+    }
+    return $keep ? ' style="' . implode('; ', $keep) . '"' : '';
+  }, $body);
+
+  // Spacer paragraphs: Joomla's way of adding a blank line.
+  $body = preg_replace('#<p>(?:\s|&nbsp;|<br\s*/?>)*</p>#i', '', $body);
+
   // A body that opens with its image: that image is the card banner instead.
-  $body = preg_replace('#^\s*(?:<p>\s*)?<drupal-media[^>]*></drupal-media>(?:\s*</p>)?#', '', $body, 1, $lifted);
+  // The image is often wrapped in an <em> or a <strong>, which the first
+  // version of this missed, so the article kept the picture inline, the card
+  // had none, and the teaser was trimmed down to the image's own hidden
+  // field label ("Image").
+  $body = preg_replace(
+    '#^\s*(?:<p>\s*)?(?:<(?:em|strong)>\s*)?<drupal-media[^>]*></drupal-media>(?:\s*</(?:em|strong)>)?(?:\s*<br\s*/?>)*(?:\s*</p>)?#i',
+    '', $body, 1, $lifted
+  );
   return [trim($body), $lifted ? $hero : NULL];
 };
 

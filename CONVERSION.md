@@ -124,13 +124,11 @@ never appears.
 old site's own pictures. The hero is currently an aerial of the Beechmont
 connector construction, which is not what that band wants long term.
 
-**The palette comes from the logo**, set in `scripts/branding.php`. Primary is
-the logo's maroon `#98012e`; Secondary is its orange darkened to `#a85d14`,
-because the logo's own `#de7a1a` scores 3.04:1 against white and Jarvis puts
-white text on Secondary buttons and Secondary links on white, both of which
-need 4.5:1. The darkened value scores 4.95:1, and every pair the theme checks
-clears 4.5:1 (lowest is that one; the rest are 8.8:1 or better). The footer is
-a very dark maroon rather than Jarvis's stock black.
+**Primary comes from the logo**, set in `scripts/branding.php`: the maroon
+`#98012e` of its lettering. Secondary stays Jarvis's navy `#1b2a4a` — the
+logo's orange was tried there and read badly at button and band size. Every
+pair the theme checks clears 4.5:1 (lowest is 8.8:1). The footer is a very
+dark maroon rather than Jarvis's stock black.
 
 These are config, so **anything set by hand on
 `/admin/appearance/settings/jarvis` is wiped by the next rebuild.** Change the
@@ -141,6 +139,25 @@ cards; plain content keeps Bootstrap's compiled blue. An asset_injector
 stylesheet (`flmsp_links`) sets it on `.jarvis-content`, scoped so the dark
 footer and the coloured sections keep the link colours they compute for
 contrast.
+
+**Imported bodies are cleaned on the way in** (`import/import.php`). Joomla's
+editor wrote its headings as `<span style="font-size: 14pt; color: #008000">`
+rather than as headings, so those paragraphs become real `<h2>`s and the
+leftover colour, size, family and background declarations are stripped — they
+fought the palette. Its `<p>&nbsp;</p>` spacers go too. A body that opens with
+its picture gives that picture to the card banner; the first version of that
+only matched a bare `<p>` wrapper, so articles wrapped in `<em>` kept the image
+inline and their cards had none.
+
+**Core's align filter floats an image and sets nothing else**, so body text ran
+straight into the pictures it wraps. The `flmsp_prose` stylesheet adds the
+margins, stacks the image on phones, and styles the pager, which core renders
+as a plain bulleted list of page numbers.
+
+**Media's image field label is hidden**, set in `setup.php`. It ships as
+`visually_hidden`, the literal word "Image" — harmless on a page, but a views
+teaser strips the tags and keeps the text, so cards for articles with embedded
+pictures read "Image".
 
 **Section archives are cards.** A views page gets no container from Jarvis —
 `page.html.twig` goes edge-to-edge when a page has no sidebars so Canvas

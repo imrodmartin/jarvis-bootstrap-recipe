@@ -158,6 +158,18 @@ if ($mediaView = EntityViewDisplay::load('media.document.default')) {
 }
 $say('displays ensured');
 
+// Media's image field ships with a visually-hidden label, the literal word
+// "Image". Harmless on a page, but a views teaser strips the tags and keeps
+// the text, so any article whose body embeds a picture had "Image" sitting in
+// its card summary. A screen reader gains nothing from hearing "Image" before
+// an image; the alt text is what carries the meaning.
+$mediaDisplay = \Drupal::configFactory()
+  ->getEditable('core.entity_view_display.media.image.default');
+if ($mediaDisplay->get('content.field_media_image.label') === 'visually_hidden') {
+  $mediaDisplay->set('content.field_media_image.label', 'hidden')->save();
+  $say('media image label hidden');
+}
+
 // ------------------------------------------------------------ date formats
 // The views below ask for these two, so create them first.
 $formats = \Drupal::entityTypeManager()->getStorage('date_format');
@@ -207,6 +219,11 @@ function section_view(string $id, string $label, string $section, string $path, 
   // the card summary is plain text; the card's picture is the hero banner.
   if (isset($display['default']['display_options']['fields']['field_body'])) {
     $body = &$display['default']['display_options']['fields']['field_body'];
+    // The formatter trims the MARKUP to this many characters before views
+    // strips the tags, so a low value can leave nothing but the opening tag
+    // of an embedded image. Views' own 180-character trim below is what
+    // should decide the teaser's length.
+    $body['settings']['trim_length'] = 600;
     $body['alter']['strip_tags'] = TRUE;
     $body['alter']['trim'] = TRUE;
     $body['alter']['max_length'] = 180;
