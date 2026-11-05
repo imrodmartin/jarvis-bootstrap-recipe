@@ -34,13 +34,30 @@ echo "404 article removed: $removed\n";
   ->set('mail', 'info@littlemiamistatepark.org')
   ->save();
 
-// Jarvis ships its own logo; without a client logo yet, show the site name.
-\Drupal::configFactory()->getEditable('jarvis.settings')
-  ->set('logo.use_default', FALSE)
-  ->set('logo.path', '')
-  ->set('features.name', TRUE)
-  ->set('features.slogan', TRUE)
-  ->save();
+// The client logo, kept in the repo so a rebuild does not lose it. Dropping a
+// new file at import/logo/flmsp-logo.png is all it takes to change it.
+$logoSource = dirname(__DIR__) . '/import/logo/flmsp-logo.png';
+$hasLogo = is_file($logoSource);
+if ($hasLogo) {
+  $logo = \Drupal::service('file.repository')->writeData(
+    file_get_contents($logoSource),
+    'public://flmsp-logo.png',
+    \Drupal\Core\File\FileExists::Replace
+  );
+  \Drupal::configFactory()->getEditable('jarvis.settings')
+    ->set('logo.use_default', FALSE)
+    ->set('logo.path', $logo->getFileUri())
+    ->save();
+  echo "logo installed: " . $logo->getFileUri() . "\n";
+}
+else {
+  // No logo: fall back to the site name, so the header is never empty.
+  \Drupal::configFactory()->getEditable('jarvis.settings')
+    ->set('logo.use_default', FALSE)
+    ->set('logo.path', '')
+    ->save();
+  echo "no logo at import/logo/flmsp-logo.png; showing the site name\n";
+}
 echo "site identity set\n";
 
 // ---------------------------------------------------------------- footer
@@ -103,26 +120,28 @@ echo "footer region rebuilt\n";
 // Branding is a Canvas page_region component too, for the same reason: the
 // block entity's settings are not what the header renders. Ships logo-only,
 // and with no client logo yet that renders an empty header.
+// Branding is a Canvas page_region component, and THAT is what the header
+// renders — not the block entity, and not the theme settings form. Uploading a
+// logo on /admin/appearance/settings/jarvis sets logo.path correctly and still
+// shows nothing, because this component decides whether a logo is used at all.
+$shown = $hasLogo
+  ? ['use_site_logo' => TRUE, 'use_site_name' => FALSE, 'use_site_slogan' => FALSE]
+  : ['use_site_logo' => FALSE, 'use_site_name' => TRUE, 'use_site_slogan' => TRUE];
+
 $menuRegion = $et->getStorage('page_region')->load('jarvis.primary_menu');
 $menuTree = $menuRegion->get('component_tree');
 foreach ($menuTree as $uuid => $component) {
   if ($component['component_id'] !== 'block.system_branding_block') {
     continue;
   }
-  $menuTree[$uuid]['inputs']['use_site_logo'] = FALSE;
-  $menuTree[$uuid]['inputs']['use_site_name'] = TRUE;
-  $menuTree[$uuid]['inputs']['use_site_slogan'] = TRUE;
+  $menuTree[$uuid]['inputs'] = $shown + $menuTree[$uuid]['inputs'];
 }
 $menuRegion->set('component_tree', $menuTree)->save();
 
 // Keep the block entity in step, so the block UI reads the same way.
 $branding = $et->getStorage('block')->load('jarvis_site_branding');
-$settings = $branding->get('settings');
-$settings['use_site_logo'] = FALSE;
-$settings['use_site_name'] = TRUE;
-$settings['use_site_slogan'] = TRUE;
-$branding->set('settings', $settings)->save();
-echo "header shows the site name and tagline\n";
+$branding->set('settings', $shown + $branding->get('settings'))->save();
+echo $hasLogo ? "header shows the logo\n" : "header shows the site name and tagline\n";
 
 // ---------------------------------------------------------------- styles
 // Bootstrap puts <caption> under the table, which drops each year heading

@@ -107,9 +107,26 @@ That re-crawls the live Joomla site and regenerates `sitedata.json` and
 
 ## Things worth knowing
 
+**The logo lives in the repo**, at `import/logo/flmsp-logo.png`, and
+`branding.php` installs it. Replacing that file and rebuilding changes the
+logo; no upload needed.
+
+Uploading one through `/admin/appearance/settings/jarvis` alone does *not*
+work, and the reason is worth knowing: Jarvis renders its header from a Canvas
+`page_region`, and the branding component in that region carries its own
+`use_site_logo` / `use_site_name` flags. The theme settings form sets
+`logo.path` correctly and the header still shows the site name, because the
+component — not the theme setting, and not the block entity — decides what is
+used. Same for the footer, which is why a block placed in the "footer" region
+never appears.
+
 **Images are placeholders.** The hero and section photos are the best of the
 old site's own pictures. The hero is currently an aerial of the Beechmont
 connector construction, which is not what that band wants long term.
+
+**The palette does not match the logo.** The logo is maroon and orange; Jarvis
+is still on its stock blue for buttons, links and headings. Worth setting the
+theme's primary and secondary colours from the logo.
 
 **Dates come from the Joomla database.** The public pages exposed dates only
 through the home-page RSS feed, which covers News alone — nothing at all for
