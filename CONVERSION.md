@@ -266,5 +266,62 @@ moved into the form as its first element.
 
 **The Calendar page** keeps the old Google Calendar iframe unchanged.
 
+## Deployed to dev
+
+`https://dev.littlemiamistatepark.org`, replacing the Drupal 11 site that was
+there. **The live Joomla site at `littlemiamistatepark.org` was not touched**
+— it is a separate docroot (`~/public_html`) in the same cPanel account.
+
+- Host: `ssh nti-root` (23.111.173.74, cPanel). The account's own key
+  (`nti-littlemiamistate`) is not installed, so the work went through root.
+- Docroot: `~/dev.littlemiamistatepark.org/public_html`, PHP 8.3 (the live
+  site is still on 7.4). Database `littlemiamistate_2026drupal`.
+- **Backup of what was replaced:** `~/pre-replace-20261105-151511/` — a 2.4 MB
+  database dump and a 503 MB tarball of the whole docroot, plus the original
+  `settings.php`.
+
+What was shipped: `web/` to `public_html/`, and `vendor/`, `recipes/`,
+`scripts/`, `composer.json`, `composer.lock` to the project root, then the
+local database dump over the top. **Their `settings.php` was kept** — it holds
+the database credentials and hash salt — so it is excluded from the rsync, as
+is `sites/default/files`, which is synced separately.
+
+Three things that bit, worth knowing before the next deploy:
+
+- **The docroot is `public_html`, not `web`.** Our `vendor/composer/autoload_*`
+  has `web/` compiled into it, so Drush died with "Failed opening
+  web/core/includes/bootstrap.inc". A `web -> public_html` symlink in the
+  project root fixes it and keeps our own `composer.json` consistent there.
+- **macOS permissions travel.** rsync preserved 600/700, so Apache could not
+  read a single static file — jQuery 404ed and the pages came back unstyled.
+  The tree needs 755/644 afterwards, with `sites/default/files` at 775/664 and
+  `settings.php` at 444.
+- **The asset_injector CSS silently vanished.** Drupal built its aggregates
+  while those files were still unreadable, dropped them without a word, and
+  cached that. The archives rendered with no cards and blue links. Deleting
+  `sites/default/files/asset_injector` and re-saving the four injectors brings
+  them back; check an aggregate for `flmsp-cards` rather than trusting a
+  cache clear.
+
+Drush there, run from `public_html`:
+
+```
+/opt/cpanel/ea-php83/root/usr/bin/php ../vendor/drush/drush/drush.php --uri=https://dev.littlemiamistatepark.org <command>
+```
+
+**The admin password was rotated** to a random value that was not kept. Get in
+with a one-time login link: `drush uli` as above.
+
+**The dev site is noindexed** — `robots.txt` disallows everything and
+`.htaccess` sends `X-Robots-Tag: noindex, nofollow`, so this copy cannot
+compete with the real site in search. Both live in the docroot, so a redeploy
+overwrites them.
+
+**Drupal core is 11.4.5 and 11.4.11 is out as a security release**, with
+contrib updates outstanding too. That matters more now the site is reachable.
+
+There is deliberately **no deploy script**. The next change may well be made on
+the server rather than here, and a one-button rsync would overwrite it.
+
 **Not done:** no redirect module (old URLs are handled by aliases and second
 view displays instead), no search page, no analytics, no production deploy.
