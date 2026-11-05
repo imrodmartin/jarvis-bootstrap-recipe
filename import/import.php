@@ -176,6 +176,106 @@ $rewrite = function (string $body) use ($imageFor, $fileFor, $aliases): array {
   }
   $body = str_replace('href="https://littlemiamistatepark.org/', 'href="/', $body);
 
+  // Joomla cloaks email addresses behind a script that assembles the mailto
+  // link from entity-encoded fragments. Without JavaScript the reader gets
+  // "This email address is being protected from spambots" and nothing else,
+  // and it leaves a <script> tag in body content. The address is assembled
+  // here instead and written as an ordinary link.
+  //
+  // The fragments are read by scanning rather than by matching to the next
+  // semicolon: the encoded characters are entities like &#97;, so a
+  // statement's own text is full of semicolons.
+  $joined = function (string $js, string $var): string {
+    $out = '';
+    $offset = 0;
+    while (($at = strpos($js, $var, $offset)) !== FALSE) {
+      $i = $at + strlen($var);
+      // Only an assignment to this exact name, not a longer one.
+      if (preg_match('/^\s*=/', substr($js, $i), $eq) !== 1) {
+        $offset = $i;
+        continue;
+      }
+      $i += strlen($eq[0]);
+      $quote = FALSE;
+      for (; $i < strlen($js); $i++) {
+        $c = $js[$i];
+        if ($quote) {
+          if ($c === "'") {
+            $quote = FALSE;
+            continue;
+          }
+          $out .= $c;
+        }
+        elseif ($c === "'") {
+          $quote = TRUE;
+        }
+        elseif ($c === ';') {
+          break;
+        }
+      }
+      $offset = $i;
+    }
+    return $out;
+  };
+
+  $body = preg_replace_callback(
+    // The cloak is sometimes already wrapped in a mailto anchor of its own
+    // (a Gmail paste, going by the class names left behind). That anchor is
+    // swallowed here, so the decoded address does not end up as a link
+    // nested inside a link.
+    '#(?:<a\b[^>]*href="mailto:[^"]*"[^>]*>\s*)?<span id="cloak([0-9a-f]+)"[^>]*>.*?</span>'
+    . '\s*<script\b[^>]*>(.*?)</script>(\s*<br\s*/?>)?(\s*</a>)?#is',
+    function ($m) use ($joined) {
+      $addy = html_entity_decode($joined($m[2], 'addy' . $m[1]), ENT_QUOTES, 'UTF-8');
+      if (!filter_var($addy, FILTER_VALIDATE_EMAIL)) {
+        // Not a shape we recognise: leave it exactly as it came over.
+        return $m[0];
+      }
+      $text = html_entity_decode($joined($m[2], 'addy_text' . $m[1]), ENT_QUOTES, 'UTF-8');
+      return sprintf(
+        '<a href="mailto:%s">%s</a>%s',
+        htmlspecialchars($addy, ENT_QUOTES),
+        htmlspecialchars($text !== '' ? $text : $addy, ENT_QUOTES),
+        $m[3] ?? ''
+      );
+    },
+    $body
+  );
+
+  // An anchor with nothing in it draws a link icon and goes nowhere. The
+  // contact list came over with one.
+  $body = preg_replace('#<a\b[^>]*>\s*</a>#i', '', $body);
+
+  // A table with one cell is Joomla's editor boxing a heading, not a table.
+  // The cell must hold no table of its own: nesting is how the Constant
+  // Contact mailing-list widget is built, and a lazy match would eat its
+  // inner table and orphan the outer one.
+  $body = preg_replace(
+    '#<table\b[^>]*>\s*(?:<tbody>\s*)?<tr[^>]*>\s*<td[^>]*>'
+    . '((?:(?!</td>|<table).)*)</td>\s*</tr>\s*(?:</tbody>\s*)?</table>#is',
+    '$1', $body
+  );
+
+  // The page title is the h1. A second one inside the body is Joomla's.
+  $body = preg_replace('#<(/?)h1\b#i', '<$1h2', $body);
+
+  // Fixed pixel sizes on a real table (a two-column plant list came over at
+  // 308x590) stop it from fitting a phone.
+  $body = preg_replace_callback('#<(table|td|th)\b[^>]*>#i', function ($m) {
+    $tag = preg_replace('/\s(?:width|height)="[^"]*"/i', '', $m[0]);
+    $tag = preg_replace_callback('#\sstyle="([^"]*)"#i', function ($s) {
+      $keep = [];
+      foreach (explode(';', $s[1]) as $decl) {
+        $decl = trim($decl);
+        if ($decl !== '' && !preg_match('/^(?:width|height)\s*:/i', $decl)) {
+          $keep[] = $decl;
+        }
+      }
+      return $keep ? ' style="' . implode('; ', $keep) . '"' : '';
+    }, $tag);
+    return $tag;
+  }, $body);
+
   // Joomla's editor coloured its own headings and sized them in points. That
   // styling fights the site palette, so a paragraph that is nothing but a
   // sized span becomes a real heading, and the leftover colour and size
@@ -192,7 +292,13 @@ $rewrite = function (string $body) use ($imageFor, $fileFor, $aliases): array {
     $keep = [];
     foreach (explode(';', $m[1]) as $decl) {
       $decl = trim($decl);
-      if ($decl === '' || preg_match('/^(?:color|font-size|font-family|background(?:-color)?)\s*:/i', $decl)) {
+      // Colour and type fight the palette. The rest is Word and Joomla paste
+      // residue: pixel line-heights that override the theme, margin/border
+      // resets, and justified text, which opens rivers in a narrow column.
+      if ($decl === ''
+        || preg_match('/^(?:color|font-size|font-family|background(?:-color)?'
+          . '|line-height|margin|border|outline|font-weight|font-style)\s*:/i', $decl)
+        || preg_match('/^text-align\s*:\s*justify$/i', $decl)) {
         continue;
       }
       $keep[] = $decl;

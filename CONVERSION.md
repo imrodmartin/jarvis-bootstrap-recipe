@@ -149,10 +149,36 @@ its picture gives that picture to the card banner; the first version of that
 only matched a bare `<p>` wrapper, so articles wrapped in `<em>` kept the image
 inline and their cards had none.
 
+**Joomla cloaked every email address** behind a script that assembles the
+`mailto:` link from entity-encoded fragments — without JavaScript the reader
+got "This email address is being protected from spambots" and nothing else,
+and it left `<script>` tags in body content. The importer decodes the twelve
+addresses (all five board contacts among them) and writes ordinary links. The
+fragments are read by scanning rather than by matching to the next semicolon,
+since the encoded characters are entities like `&#97;` and so the statements
+are full of semicolons. Two scripts remain, both third-party embeds that
+belong there: the Volgistics application form and the donations page.
+
+The contact list also arrived with a mailto anchor wrapped around a cloak
+(a Gmail paste, going by the `class="im"` left behind) and an anchor with
+nothing inside it. The decoder swallows a wrapping anchor so the address does
+not end up as a link inside a link, and empty anchors are dropped.
+
+**Body markup is cleaned generically**, so these hold for the whole import,
+not the pages they were found on: a table with a single cell is Joomla boxing
+a heading and is unwrapped, an `<h1>` inside a body becomes an `<h2>` (the
+page title is the h1), and fixed pixel sizes come off tables — a two-column
+plant list arrived at 308x590 and would not fit a phone.
+
 **Core's align filter floats an image and sets nothing else**, so body text ran
 straight into the pictures it wraps. The `flmsp_prose` stylesheet adds the
 margins, stacks the image on phones, and styles the pager, which core renders
 as a plain bulleted list of page numbers.
+
+Those rules name **both `.jarvis-text` and `.jarvis-wysiwyg`**: an article's
+body renders inside the first, a page's inside the second, and 49 bodies carry
+a floated image. A rule written for one of them silently misses most of the
+site.
 
 **Media's image field label is hidden**, set in `setup.php`. It ships as
 `visually_hidden`, the literal word "Image" — harmless on a page, but a views
