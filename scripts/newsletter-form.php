@@ -3,26 +3,41 @@
 /**
  * @file
  * The newsletter signup page, which was a Joomla form the crawl could not
- * carry across. Rebuilt as a Webform plus a page that embeds it.
+ * carry across. Rebuilt as a Webform that owns its own URL.
  *
  *   ddev drush php:script scripts/newsletter-form.php
  *
  * Fields match the old form exactly: first name, last name, email, phone.
  * Re-runnable.
+ *
+ * Submissions are stored AND emailed. Change RECIPIENT below to send them
+ * somewhere else; the handler is rewritten on every run, so editing it in the
+ * admin UI will not survive a rebuild.
+ *
+ * The form is NOT a block on a page. Jarvis renders its regions from Canvas,
+ * and a block placed in the "content" region is never output — the same trap
+ * as the footer and the header branding. Nor is it a field on a node: Canvas
+ * renders a node from its own components, so the node's view display is
+ * ignored too. Both were tried. Webform can serve a path itself, which needs
+ * neither.
  */
 
-use Drupal\node\Entity\Node;
 use Drupal\webform\Entity\Webform;
 
 $id = 'newsletter_signup';
+$path = '/join-us/newsletter-signup';
 
-if (!Webform::load($id)) {
-  Webform::create([
-    'id' => $id,
-    'title' => 'Newsletter signup',
-    'description' => 'Subscribe to the FLMSP newsletter.',
-    'status' => 'open',
-    'elements' => <<<YAML
+// The Communication Coordinator, who edits Trail Mail — the address the old
+// site published for newsletter business.
+const RECIPIENT = 'trailmail@flmsp.org';
+
+$elements = <<<YAML
+intro:
+  '#type': processed_text
+  '#format': jarvis_full_html
+  '#text': |
+    <p>Our newsletter carries trail notices, work-day dates and what the Friends have been up to. It arrives a few times a year, and we do not share your details with anyone.</p>
+    <p><strong>Required fields are marked with an asterisk.</strong></p>
 first_name:
   '#type': textfield
   '#title': 'First name'
@@ -47,63 +62,73 @@ actions:
   '#type': webform_actions
   '#title': 'Submit button'
   '#submit__label': 'Subscribe'
-YAML,
-  ])->save();
+YAML;
+
+$webform = Webform::load($id);
+if (!$webform) {
+  $webform = Webform::create([
+    'id' => $id,
+    'title' => 'Newsletter signup',
+    'description' => 'Subscribe to the FLMSP newsletter.',
+    'status' => 'open',
+  ]);
   echo "webform $id created\n";
 }
-else {
-  echo "webform $id already there\n";
-}
+// The elements property is stored as YAML, so it is set as the string.
+$webform->set('elements', $elements);
 
-$storage = \Drupal::entityTypeManager()->getStorage('node');
-$found = $storage->loadByProperties(['title' => 'Newsletter signup']);
-if ($found) {
-  echo "page already there\n";
-}
-else {
-  $node = Node::create([
-    'type' => 'basic',
-    'title' => 'Newsletter signup',
-    'uid' => 1,
-    'status' => 1,
-    'field_body' => [
-      'value' => '<p>Our newsletter carries trail notices, work-day dates and what the Friends have been up to. It arrives a few times a year, and we do not share your details with anyone.</p>'
-      . '<p><strong>Required fields are marked with an asterisk.</strong></p>',
-      'format' => 'jarvis_full_html',
-    ],
-  ]);
-  $node->save();
-  \Drupal::entityTypeManager()->getStorage('path_alias')->create([
-    'path' => '/node/' . $node->id(),
-    'alias' => '/join-us/newsletter-signup',
-    'langcode' => 'en',
-  ])->save();
-  echo 'page created: node ' . $node->id() . "\n";
+// Webform serves the page itself, at the old Joomla URL.
+$settings = $webform->getSettings();
+$settings['page'] = TRUE;
+$settings['page_submit_path'] = $path;
+$settings['confirmation_type'] = 'message';
+$settings['confirmation_message'] = 'Thank you — you are on the list. The next newsletter will reach you at the address you gave.';
+$webform->setSettings($settings);
 
-  // The form itself goes in a block under the page content, scoped to that
-  // page only — simpler than a Webform node type for one form.
-  \Drupal::entityTypeManager()->getStorage('block')->create([
-    'id' => 'jarvis_newsletter_form',
-    'theme' => 'jarvis',
-    'region' => 'content',
-    'plugin' => 'webform_block',
-    'weight' => 10,
+// The form stored submissions and told nobody.
+if ($webform->getHandlers()->has('notify')) {
+  $webform->deleteWebformHandler($webform->getHandler('notify'));
+}
+$webform->addWebformHandler(
+  \Drupal::service('plugin.manager.webform.handler')->createInstance('email', [
+    'id' => 'email',
+    'handler_id' => 'notify',
+    'label' => 'Email the signup to the newsletter editor',
+    'status' => TRUE,
+    'weight' => 0,
     'settings' => [
-      'id' => 'webform_block',
-      'label' => 'Newsletter signup form',
-      'label_display' => '0',
-      'webform_id' => $id,
-      'default_data' => '',
+      'states' => ['completed'],
+      'to_mail' => RECIPIENT,
+      // Whatever the site is configured to send as. A From of the
+      // subscriber's own address would fail SPF at most mail hosts; their
+      // address is the Reply-To instead, so a reply reaches them.
+      'from_mail' => '[site:mail]',
+      'from_name' => '[site:name]',
+      'reply_to' => '[webform_submission:values:email:raw]',
+      'subject' => 'Newsletter signup: [webform_submission:values:first_name] [webform_submission:values:last_name]',
+      // [site:url] ends in a slash of its own.
+      'body' => "[webform_submission:values]\n\nSent by the signup form at [site:url]" . ltrim($path, '/'),
+      'html' => FALSE,
+      'attachments' => FALSE,
+      'excluded_elements' => [],
     ],
-    'visibility' => [
-      'request_path' => [
-        'id' => 'request_path',
-        'negate' => FALSE,
-        'pages' => '/join-us/newsletter-signup',
-      ],
-    ],
-  ])->save();
-  echo "form block placed\n";
+  ])
+);
+$webform->save();
+echo "form serves $path, signups go to " . RECIPIENT . "\n";
+
+// An earlier version of this script put the form on a node and in a block.
+// Neither rendered; clear them out so the path is free for the webform.
+$nodes = \Drupal::entityTypeManager()->getStorage('node')
+  ->loadByProperties(['title' => 'Newsletter signup']);
+foreach ($nodes as $node) {
+  $node->delete();
+  echo "removed the old signup node\n";
+}
+$block = \Drupal::entityTypeManager()->getStorage('block')->load('jarvis_newsletter_form');
+if ($block) {
+  $block->delete();
+  echo "removed the old form block\n";
 }
 
 echo "done\n";

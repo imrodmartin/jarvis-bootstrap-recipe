@@ -246,9 +246,23 @@ the ids are listed in `import/orphan-groups.json`, and the bodies are still at
   `import/documents.generated.json` is what the parser produced, kept for
   comparison only.
 
-**The newsletter form stores submissions, it does not email them.** The old
-Joomla form presumably mailed someone. Add a Webform email handler and a
-recipient before launch.
+**The newsletter form stores submissions and emails them** to
+`trailmail@flmsp.org`, the Communication Coordinator who edits Trail Mail —
+the address the old site published for newsletter business. Change RECIPIENT
+in `scripts/newsletter-form.php`; the handler is rewritten on every run, so an
+edit made in the admin UI will not survive a rebuild. From is the site email,
+since a From of the subscriber's own address would fail SPF at most hosts, and
+their address is the Reply-To instead. Verified end to end against DDEV's
+Mailpit.
+
+**The form serves its own URL.** It is not a block and not a field on a node.
+Both were tried and neither renders: Jarvis builds its regions from Canvas, so
+a block in the "content" region is never output, and Canvas renders a node
+from its own components, so the node's view display is ignored too. The block
+plugin builds correctly in isolation, which is what makes that failure so
+quiet — the page simply comes back without it. Webform can own a path
+(`settings.page_submit_path`), which needs neither, and the intro paragraph
+moved into the form as its first element.
 
 **The Calendar page** keeps the old Google Calendar iframe unchanged.
 
