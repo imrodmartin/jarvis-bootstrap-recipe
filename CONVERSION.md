@@ -317,8 +317,36 @@ with a one-time login link: `drush uli` as above.
 compete with the real site in search. Both live in the docroot, so a redeploy
 overwrites them.
 
-**Drupal core is 11.4.5 and 11.4.11 is out as a security release**, with
-contrib updates outstanding too. That matters more now the site is reachable.
+**Core is 11.4.11**, updated from 11.4.5 along with the contrib the advisories
+named: webform 6.3.1, ai 1.4.11, editoria11y 3.0.13. `composer audit` was
+reporting 50 advisories across 12 packages and now reports none. The update
+ran locally first — `updb`, then a full rebuild from an empty database — and
+only then went to the server.
+
+Canvas was deliberately **not** moved from 1.10.0 to 1.12.0. It renders every
+page on the site, no advisory names it, and a page-builder upgrade is not
+something to bundle into a security update. `canvas` 1.10.0, `gemini_provider`
+1.0.1 and `save_edit` 2.1.0 are all flagged **revoked** — withdrawn by their
+maintainers rather than vulnerable — so they are worth moving, separately and
+with a look at each.
+
+`composer.json` now pins `platform.php` to **8.3**, the server's version. The
+laptop runs 8.4, so without it the resolver can pick packages the server
+cannot run.
+
+Two more things that bit on the second deploy:
+
+- **`vendor/drush/drush/drush` needs its execute bit.** The blanket `chmod 644`
+  over `vendor/` strips it, and `drush updb` then fails with "Permission
+  denied" from inside its own launcher while `drush status` still works,
+  because only the subprocess path goes through that script.
+- **The Home menu item disappeared.** `core.menu.static_menu_link_overrides`
+  on the server held `standard__front_page: enabled: false`, so every cache
+  rebuild re-disabled the link that the imported database had enabled. Clearing
+  that config's `definitions` and rebuilding the menu links fixes it for good.
+  Worth checking after any database import: the symptom is a menu item that
+  reappears when you set `menu_tree.enabled` by hand and vanishes again on the
+  next `drush cr`.
 
 There is deliberately **no deploy script**. The next change may well be made on
 the server rather than here, and a one-button rsync would overwrite it.

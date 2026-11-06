@@ -83,7 +83,10 @@
             "symfony/runtime": true,
             "cweagans/composer-patches": true
         },
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.3"
+        }
     },
     "extra": {
         "drupal-scaffold": {
