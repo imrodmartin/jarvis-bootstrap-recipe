@@ -48,6 +48,7 @@
         "drupal/metatag": "^2.2",
         "drupal/pathauto": "^1.15",
         "drupal/save_edit": "^2.1",
+        "drupal/scheduler": "^2.3",
         "drupal/simple_gmap": "^4.0",
         "drupal/token_filter": "^2.2",
         "drupal/twig_tweak": "^3.4",

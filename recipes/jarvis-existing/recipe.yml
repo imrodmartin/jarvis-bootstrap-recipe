@@ -37,6 +37,9 @@ install:
   # Glue: text formats on Canvas props, the content-template CTA, and the
   # component folder organiser. Depends on canvas, node, file, image.
   - jarvis_canvas
+  # Site alerts (node.type.alert, rendered by jarvis_canvas at the top of the
+  # page): Scheduler switches them on and off at cron.
+  - scheduler
   # --- The theme ------------------------------------------------------------
   # Installed, NOT enabled as default. Switch over yourself when ready:
   #   drush config:set system.theme default jarvis
