@@ -24,6 +24,10 @@ $cases = [
     "<main><section style=\"background-image: url('/sites/default/files/hero.jpg?alternateWidths=/x/%7Bwidth%7D');\"></section><p><img src=\"/sites/default/files/body.jpg\" width=\"800\"></p></main>",
     '/sites/default/files/hero.jpg',
   ],
+  'banner in the hero region (outside <main>) wins' => [
+    "<div class=\"jarvis-region jarvis-region--full jarvis-hero\"><section style=\"background-image: url('/sites/default/files/region-hero.jpg');\"></section></div><main><img src=\"/sites/default/files/body.jpg\" width=\"800\"></main><footer><img src=\"/sites/default/files/footer.jpg\" width=\"800\"></footer>",
+    '/sites/default/files/region-hero.jpg',
+  ],
   'image-style AVIF resolves to the original upload' => [
     '<main><img src="/sites/default/files/styles/jarvis_hero_banner/public/a/b%20c.jpg.avif?itok=xyz" width="1600"></main>',
     '/sites/default/files/a/b%20c.jpg',
