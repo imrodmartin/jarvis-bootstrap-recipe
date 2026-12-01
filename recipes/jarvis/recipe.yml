@@ -70,6 +70,9 @@ install:
   - views_ui
   - big_pipe
   - automated_cron
+  # Site alerts (node.type.alert): publish/unpublish on a schedule. Scheduler
+  # acts on cron, so an alert switches on or off at the next cron run.
+  - scheduler
   # Editorial workflow.
   - workflows
   - content_moderation
