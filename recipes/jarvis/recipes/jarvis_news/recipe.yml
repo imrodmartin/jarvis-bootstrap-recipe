@@ -1,0 +1,42 @@
+name: 'Jarvis News content type'
+description: 'Adds the Jarvis News content type (body, hero banner, meta tags) and its Canvas full-page template (hero across the top, body beside a main-menu sidebar) to a site that already runs Jarvis. Safe to apply to an existing site: anything the site already has is left alone.'
+type: 'Content type'
+# Apply to a site that ALREADY has Jarvis (via jarvis-recipe or
+# jarvis-install-recipe). It relies on config those recipes ship and does not
+# repeat: the `image` media type (hero banner), image.style.jarvis_hero_banner,
+# and the jarvis_html text formats.
+#
+# The config/ files are copies of the matching files in the parent recipe's
+# config/. Do not edit them here: edit the parent and run
+# scripts/sync-subrecipes.sh from the bootstrap repository root.
+install:
+  - node
+  - text
+  - options
+  - path
+  - menu_ui
+  - media
+  - media_library
+  - layout_builder
+  # Per-node Meta tags field. jarvis-install-recipe does not install metatag,
+  # so on those sites this recipe turns it on.
+  - metatag
+  - canvas
+  - canvas_field_component
+  - jarvis_canvas
+config:
+  # FALSE creates only what is missing and leaves everything the site already
+  # has alone, so re-applying, or applying to a site that already has News,
+  # is a no-op rather than an abort.
+  strict: false
+  import:
+    # The Canvas template targets the Full content view mode. The standard
+    # profile has it; import it from node in case the site does not.
+    node:
+      - core.entity_view_mode.node.full
+  actions:
+    # Core ships the Full content view mode DISABLED. The News Canvas template
+    # only shows on Manage display once it is enabled.
+    core.entity_view_mode.node.full:
+      simpleConfigUpdate:
+        status: true

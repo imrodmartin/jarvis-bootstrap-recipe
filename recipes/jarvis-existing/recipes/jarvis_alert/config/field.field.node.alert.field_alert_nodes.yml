@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_alert_nodes
+    - node.type.alert
+id: node.alert.field_alert_nodes
+field_name: field_alert_nodes
+entity_type: node
+bundle: alert
+label: Content
+description: 'Blog posts, basic pages and other content.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:node'
+  handler_settings:
+    target_bundles: null
+    auto_create: false
+field_type: entity_reference
