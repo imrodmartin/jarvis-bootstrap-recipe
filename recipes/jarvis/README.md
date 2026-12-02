@@ -15,15 +15,17 @@ repository-root README for the quick start.
   content is edited in it, like the standard profile.
 - **Canvas, fully wired**: canvas + canvas_field_component, component config
   for the theme's 23 SDCs and the block/views components the library folders
-  use, content templates for the two content types, page regions, 5
+  use, content templates for the Blog, Basic and News content types, page regions, 5
   reusable patterns, and the custom `jarvis_canvas` glue
   module. Component folders are organised by `jarvis_canvas` on every cache
   rebuild (they cannot ship as config — Canvas auto-creates folders during
   component sync and an item may only live in one folder).
-- **Content types**: Blog and Basic only. There is deliberately no `landing_page`
+- **Content types**: Blog, Basic, News and Alert. News is a lighter article type
+  (body + hero banner, with a Canvas full-page template: hero across the top,
+  body beside a main-menu sidebar). There is deliberately no `landing_page`
   type — landing pages are what Canvas pages are for, and shipping a node type
   that only ever holds a Canvas layout was a second, worse way to do the same
-  job. Both types carry a `field_meta_tags` (Meta tags) field, so an editor can
+  job. Blog, Basic and News carry a `field_meta_tags` (Meta tags) field, so an editor can
   override title/description/OG tags per node; anything left blank falls through
   to the site-wide metatag defaults the recipe already imports.
 - **Media types**: `image` (local image) and `remote_video`
