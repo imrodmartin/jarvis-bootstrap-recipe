@@ -13,7 +13,8 @@ From the site's project folder (the one with `.ddev/`). If the site was built
 with **jarvis-recipe** (the full install):
 
 ```bash
-ddev composer require imrodmartin/jarvis-recipe:^4.1
+ddev composer require imrodmartin/jarvis-recipe:^4.1 -W
+ddev drush cache:rebuild
 ddev drush recipe /var/www/html/recipes/jarvis-recipe/recipes/jarvis_alert
 ddev drush cache:rebuild
 ```
@@ -22,7 +23,8 @@ If it was built with **jarvis-install-recipe** (Jarvis added to an existing
 site):
 
 ```bash
-ddev composer require imrodmartin/jarvis-install-recipe:^4.1
+ddev composer require imrodmartin/jarvis-install-recipe:^4.1 -W
+ddev drush cache:rebuild
 ddev drush recipe /var/www/html/recipes/jarvis-install-recipe/recipes/jarvis_alert
 ddev drush cache:rebuild
 ```
