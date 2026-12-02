@@ -1,5 +1,5 @@
 name: 'Jarvis'
-description: 'Bootstraps a new Drupal site with the Jarvis theme: custom modules, Canvas + media plumbing, the Blog/Basic content types, and curated demo content (home page, blog posts, about page, media). Installs AND configures the AI stack (providers, Canvas agents, CKEditor AI, alt-text) — everything except API keys, which ship separately via the private jarvis_ai overlay. Contains no secrets; safe to share.'
+description: 'Bootstraps a new Drupal site with the Jarvis theme: custom modules, Canvas + media plumbing, the Blog, Basic, News, Landing page and Alert content types, and curated demo content (home page, blog posts, about page, media). Installs AND configures the AI stack (providers, Canvas agents, CKEditor AI, alt-text) — everything except API keys, which ship separately via the private jarvis_ai overlay. Contains no secrets; safe to share.'
 type: 'Site'
 install:
   # Core + contrib plumbing
@@ -70,6 +70,9 @@ install:
   - views_ui
   - big_pipe
   - automated_cron
+  # Site alerts (node.type.alert): publish/unpublish on a schedule. Scheduler
+  # acts on cron, so an alert switches on or off at the next cron run.
+  - scheduler
   # Editorial workflow.
   - workflows
   - content_moderation

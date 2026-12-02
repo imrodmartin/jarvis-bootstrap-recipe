@@ -1,0 +1,85 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - canvas.component.block.system_menu_block.main
+    - canvas.component.field_display.field_display
+    - canvas.component.sdc.jarvis.one-column
+    - canvas.component.sdc.jarvis.two-column
+    - core.entity_view_mode.node.full
+    - field.field.node.news.field_body
+    - field.field.node.news.field_hero_banner
+    - node.type.news
+  module:
+    - node
+    - options
+id: node.news.full
+content_entity_type_id: node
+content_entity_type_bundle: news
+content_entity_type_view_mode: full
+component_tree:
+  '0:e0f97f80-1fe1-4f6b-afff-a40a4d413c62':
+    uuid: e0f97f80-1fe1-4f6b-afff-a40a4d413c62
+    component_id: sdc.jarvis.one-column
+    component_version: df104e18ba7b4ec4
+    inputs:
+      width: full
+      background: none
+      text_color: inherit
+      gap: none
+      vertical_padding: false
+  '0:first:0:4c0504db-331e-45e2-bbd0-0abd5e7b7a83':
+    parent_uuid: e0f97f80-1fe1-4f6b-afff-a40a4d413c62
+    slot: first
+    uuid: 4c0504db-331e-45e2-bbd0-0abd5e7b7a83
+    component_id: field_display.field_display
+    component_version: d51828e603b0f85c
+    inputs:
+      field_name: field_hero_banner
+      entity_type_id: node
+      bundle: news
+      view_mode: full
+      formatter_id: ''
+      formatter_settings: {  }
+      formatter_third_party_settings: {  }
+      label_display: above
+  '1:8d0993bc-ed03-4af1-b777-546ead709484':
+    uuid: 8d0993bc-ed03-4af1-b777-546ead709484
+    component_id: sdc.jarvis.two-column
+    component_version: ed5ed8bf3b4a2999
+    inputs:
+      width: boxed
+      background: none
+      text_color: inherit
+      gap: normal
+      ratio: wide-left
+      vertical_padding: true
+  '1:first:0:965d88dc-1c7a-4718-9ea2-d1ead0a1e457':
+    parent_uuid: 8d0993bc-ed03-4af1-b777-546ead709484
+    slot: first
+    uuid: 965d88dc-1c7a-4718-9ea2-d1ead0a1e457
+    component_id: field_display.field_display
+    component_version: d51828e603b0f85c
+    inputs:
+      field_name: field_body
+      entity_type_id: node
+      bundle: news
+      view_mode: full
+      formatter_id: text_default
+      formatter_settings: {  }
+      formatter_third_party_settings: {  }
+      label_display: hidden
+  '1:second:0:379fde20-a565-4ecd-80c8-8de39385407b':
+    parent_uuid: 8d0993bc-ed03-4af1-b777-546ead709484
+    slot: second
+    uuid: 379fde20-a565-4ecd-80c8-8de39385407b
+    component_id: block.system_menu_block.main
+    component_version: 322535c0078cf59c
+    inputs:
+      label: 'Main navigation'
+      label_display: '0'
+      level: 2
+      depth: null
+      expand_all_items: true
+exposed_slots: {  }
+page_variant: null
