@@ -1,0 +1,26 @@
+name: 'Jarvis Alert content type'
+description: 'Adds the Jarvis Alert content type (a coloured bar above the header on chosen pages, switched on and off by Scheduler) to a site that already runs Jarvis. Safe to apply to an existing site: anything the site already has is left alone.'
+type: 'Content type'
+# Apply to a site that ALREADY has Jarvis (via jarvis-recipe or
+# jarvis-install-recipe). It relies on config those recipes ship and does not
+# repeat: filter.format.jarvis_html (the Alert body's only text format) and the
+# jarvis_canvas module, which renders alerts at the top of the page.
+#
+# The config/ files are copies of the matching files in the parent recipe's
+# config/. Do not edit them here: edit the parent and run
+# scripts/sync-subrecipes.sh from the bootstrap repository root.
+install:
+  - node
+  - text
+  - options
+  - menu_ui
+  - canvas
+  # Alerts switch on and off at cron.
+  - scheduler
+  # Renders published alerts above the header.
+  - jarvis_canvas
+config:
+  # FALSE creates only what is missing and leaves everything the site already
+  # has alone, so re-applying, or applying to a site that already has Alert,
+  # is a no-op rather than an abort.
+  strict: false

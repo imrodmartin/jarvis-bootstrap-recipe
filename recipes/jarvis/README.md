@@ -179,6 +179,25 @@ Without ddev (drush run from the project root), the path is just `recipes/jarvis
 > theme to Jarvis, the admin theme to Claro, the front page to the demo Canvas
 > page (`/page/2`), and imports the demo content alongside your own.
 
+## Adding a content type to a site that already has Jarvis
+
+Sites built before a content type existed (Alert, News) do not need the whole
+recipe re-run. Each type ships as a small sub-recipe in `recipes/`:
+`jarvis_alert` and `jarvis_news`. On a ddev site:
+
+```bash
+ddev composer require imrodmartin/jarvis-recipe:^4.1 -W
+ddev drush cache:rebuild
+ddev drush recipe /var/www/html/recipes/jarvis-recipe/recipes/jarvis_news
+ddev drush cache:rebuild
+```
+
+The first `cache:rebuild` matters: without it Drupal cannot see modules composer
+just downloaded (Scheduler, Metatag) and the recipe stops with "is not a known
+module or theme". Sub-recipes only add what is missing, so re-applying is safe.
+Step-by-step guide:
+[docs/ADD-CONTENT-TYPE.md](https://github.com/imrodmartin/jarvis-bootstrap-recipe/blob/jarvis-bootstrap-recipe/docs/ADD-CONTENT-TYPE.md).
+
 ## AI keys (optional, private)
 
 The bootstrap recipe installs and configures the AI stack but ships **no

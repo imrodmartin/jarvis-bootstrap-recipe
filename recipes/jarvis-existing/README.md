@@ -99,6 +99,25 @@ Use an absolute path — `ddev drush` runs with its working directory at the
 docroot, so a relative path resolves one level too deep. The project root is
 `/var/www/html` inside the container regardless of what your docroot is called.
 
+## Adding a content type to a site that already has Jarvis
+
+Sites built before a content type existed (Alert, News) do not need the whole
+recipe re-run. Each type ships as a small sub-recipe in `recipes/`:
+`jarvis_alert` and `jarvis_news`. On a ddev site:
+
+```bash
+ddev composer require imrodmartin/jarvis-install-recipe:^4.1 -W
+ddev drush cache:rebuild
+ddev drush recipe /var/www/html/recipes/jarvis-install-recipe/recipes/jarvis_news
+ddev drush cache:rebuild
+```
+
+The first `cache:rebuild` matters: without it Drupal cannot see modules composer
+just downloaded (Scheduler, Metatag) and the recipe stops with "is not a known
+module or theme". Sub-recipes only add what is missing, so re-applying is safe.
+Step-by-step guide:
+[docs/ADD-CONTENT-TYPE.md](https://github.com/imrodmartin/jarvis-bootstrap-recipe/blob/jarvis-bootstrap-recipe/docs/ADD-CONTENT-TYPE.md).
+
 ## What it does not touch
 
 Verified, not asserted. On a Drupal 11.4.4 standard site with Layout Builder,

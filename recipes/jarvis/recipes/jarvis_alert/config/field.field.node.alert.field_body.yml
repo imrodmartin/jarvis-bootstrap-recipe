@@ -1,0 +1,25 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_body
+    - filter.format.jarvis_html
+    - node.type.alert
+  module:
+    - text
+id: node.alert.field_body
+field_name: field_body
+entity_type: node
+bundle: alert
+label: Message
+description: ''
+required: true
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  display_summary: false
+  required_summary: false
+  allowed_formats:
+    - jarvis_html
+field_type: text_with_summary

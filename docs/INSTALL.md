@@ -181,6 +181,13 @@ needs. Expect to reconcile those by hand.
 
 ---
 
+## C. Add a content type to a site that already has Jarvis
+
+Do not re-run the whole recipe. Apply the content type's sub-recipe instead
+(`jarvis_alert`, `jarvis_news`): see [ADD-CONTENT-TYPE.md](ADD-CONTENT-TYPE.md).
+
+---
+
 ## Updating
 
 For a release in the same major version (a 4.x site moving to a later 4.x):

@@ -1,0 +1,30 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.node.alert.field_alert_canvas_pages
+    - field.field.node.alert.field_alert_nodes
+    - field.field.node.alert.field_alert_show_on
+    - field.field.node.alert.field_alert_style
+    - field.field.node.alert.field_body
+    - node.type.alert
+  module:
+    - text
+id: node.alert.default
+targetEntityType: node
+bundle: alert
+mode: default
+content:
+  field_body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  field_alert_canvas_pages: true
+  field_alert_nodes: true
+  field_alert_show_on: true
+  field_alert_style: true
+  links: true
