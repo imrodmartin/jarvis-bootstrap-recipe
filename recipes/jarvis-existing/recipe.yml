@@ -13,6 +13,11 @@ install:
   - image
   - link
   - text
+  # Drupal 11.5 moved the "Long text with summary" field type out of `text`
+  # into its own (deprecated) core module. Every body field here is
+  # text_with_summary, and without the module its field settings fail config
+  # validation ("'display_summary' is not a supported key"). Requires 11.5+.
+  - text_with_summary
   # image.style.portrait and image.style.jarvis_hero_banner use focal-point effects,
   # and person.twig/image.twig render through them.
   - crop

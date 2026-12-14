@@ -12,6 +12,8 @@ type: 'Content type'
 install:
   - node
   - text
+  # field_body is text_with_summary, its own core module since Drupal 11.5.
+  - text_with_summary
   - options
   - path
   - menu_ui
