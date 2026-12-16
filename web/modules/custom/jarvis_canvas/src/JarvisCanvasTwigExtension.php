@@ -56,6 +56,9 @@ final class JarvisCanvasTwigExtension extends AbstractExtension {
     return [
       new TwigFilter('jarvis_image_style', [$this, 'imageStyle']),
       new TwigFilter('jarvis_overlay_alpha', [$this, 'overlayAlpha']),
+      new TwigFilter('jarvis_color', [$this, 'color']),
+      new TwigFilter('jarvis_best_text', [$this, 'bestText']),
+      new TwigFilter('jarvis_tint', [$this, 'tint']),
     ];
   }
 
@@ -184,6 +187,72 @@ final class JarvisCanvasTwigExtension extends AbstractExtension {
     $alpha = $this->cache[$key]['alpha']
       ?? $this->overlayAlphaCalculator->guaranteedFloor($light_overlay);
     return $fallback(max($floor, $alpha));
+  }
+
+  /**
+   * Normalises a colour prop to 'rgb(r, g, b)', or '' when unset or unknown.
+   *
+   * Canvas hands a colour prop to the template as an array (cssColorValue,
+   * cssVariable, ...); anything rendering the SDC directly passes a string.
+   * Both land here so the templates never care which. Alpha is dropped: each
+   * layer's opacity comes from its own slider.
+   */
+  public function color(mixed $value): string {
+    $rgb = $this->overlayAlphaCalculator->parseColour($value);
+    return $rgb === NULL ? '' : vsprintf('rgb(%d, %d, %d)', array_map('round', $rgb));
+  }
+
+  /**
+   * 'light' or 'dark': the text colour that contrasts more with $value.
+   *
+   * Empty when the colour cannot be read, so templates can fall back.
+   */
+  public function bestText(mixed $value): string {
+    $rgb = $this->overlayAlphaCalculator->parseColour($value);
+    return $rgb === NULL ? '' : $this->overlayAlphaCalculator->bestText($rgb);
+  }
+
+  /**
+   * Opacity a $colour layer needs over this image for $text to pass WCAG AA.
+   *
+   * The custom-colour counterpart of jarvis_overlay_alpha. $floor is the
+   * author's slider value and is only ever raised. $under / $under_alpha is a
+   * fixed layer between the image and this one (a hero's overlay under its
+   * text card). With no readable image the worst case is solved instead: pure
+   * black and pure white underneath, which is never wrong.
+   *
+   * @return string|null
+   *   The opacity to two decimals, or NULL when no opacity of this colour can
+   *   carry the text, so the template falls back to its stock colours.
+   */
+  public function tint(?string $src, mixed $colour, string $text, float|int|string $floor = 0, mixed $under = NULL, float|int|string $under_alpha = 0): ?string {
+    $calc = $this->overlayAlphaCalculator;
+    $rgb = $calc->parseColour($colour);
+    if ($rgb === NULL) {
+      return NULL;
+    }
+    $blocks = NULL;
+    $path = $src === NULL ? '' : (string) parse_url($src, PHP_URL_PATH);
+    if ($path !== '' && ($file = $this->resolveFile($path)) !== NULL) {
+      $cacheability = new CacheableMetadata();
+      $cacheability->addCacheableDependency($file);
+      $this->bubble($cacheability);
+      $uri = (string) $file->getFileUri();
+      $real = $this->fileSystem->realpath($uri);
+      if (is_string($real)) {
+        $identity = $uri . '|' . (int) @filesize($real) . '|' . (int) @filemtime($real);
+        $blocks = $calc->blocksForFile($real, $identity);
+      }
+    }
+    $alpha = $calc->solveTint(
+      $blocks ?? $calc->worstCaseBlocks(),
+      $rgb,
+      $text === 'dark' ? 'dark' : 'light',
+      max(0.0, min(1.0, (float) $floor)),
+      $calc->parseColour($under),
+      max(0.0, min(1.0, (float) $under_alpha)),
+    );
+    return $alpha === NULL ? NULL : number_format($alpha, 2, '.', '');
   }
 
   /**
