@@ -130,14 +130,132 @@ final class OverlayAlpha {
   }
 
   /**
-   * The worst-case block in the image: brightest for light text, darkest for
-   * dark text. Scoring the extreme rather than the whole-image average is the
-   * point — text can cross a bright patch an average would hide.
+   * Every scored block of an image, as [r, g, b] averages, or NULL.
    *
-   * @return array|null
-   *   An [r, g, b] average, or NULL when the image could not be decoded.
+   * A custom overlay or card colour has no single "worst" block the way black
+   * and white do, so the tint solver scores all of them. Same 64px / 4px grid
+   * as extremeBlock() and js/canvas-overlay.js.
    */
-  private function extremeBlock(string $path, bool $light_overlay): ?array {
+  public function blocksForFile(string $path, string $cache_key): ?array {
+    $cid = 'jarvis_canvas:overlay_blocks:' . $cache_key;
+    if ($cached = $this->cache->get($cid)) {
+      return $cached->data;
+    }
+    $blocks = $this->sampleBlocks($path);
+    $this->cache->set($cid, $blocks, CacheBackendInterface::CACHE_PERMANENT);
+    return $blocks;
+  }
+
+  /**
+   * The two extremes any frame of a video, or any unreadable image, can hold.
+   *
+   * Contrast against a fixed text colour is monotone in each channel of what
+   * lies underneath, so passing over pure black AND pure white means passing
+   * over every possible pixel. That is what lets Video Background be scored
+   * at all: "passes on any frame", without sampling a single one.
+   */
+  public function worstCaseBlocks(): array {
+    return [[0, 0, 0], [255, 255, 255]];
+  }
+
+  /**
+   * Parses a colour into [r, g, b] (0-255), ignoring any alpha.
+   *
+   * Accepts what a Canvas colour prop hands a template (an array carrying
+   * cssColorValue: rgb()/rgba()/hsl()/hsla()) and what a plain SDC caller
+   * would pass (#rgb, #rrggbb, #rrggbbaa or the same functional forms). The
+   * layer's opacity comes from its own slider, never from the colour.
+   */
+  public function parseColour(mixed $value): ?array {
+    if (is_array($value)) {
+      $value = $value['cssColorValue'] ?? '';
+    }
+    if (!is_string($value)) {
+      return NULL;
+    }
+    $value = strtolower(trim($value));
+    if (preg_match('/^#([0-9a-f]{3})$/', $value, $m)) {
+      return array_map(static fn ($c) => hexdec($c . $c), str_split($m[1]));
+    }
+    if (preg_match('/^#([0-9a-f]{6})([0-9a-f]{2})?$/', $value, $m)) {
+      return array_map('hexdec', str_split($m[1], 2));
+    }
+    if (preg_match('/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/', $value, $m)) {
+      return [min(255, (float) $m[1]), min(255, (float) $m[2]), min(255, (float) $m[3])];
+    }
+    if (preg_match('/^hsla?\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%/', $value, $m)) {
+      return $this->hslToRgb((float) $m[1], (float) $m[2] / 100, (float) $m[3] / 100);
+    }
+    return NULL;
+  }
+
+  /**
+   * 'light' (#fff) or 'dark' (#212529), whichever contrasts more with $rgb.
+   */
+  public function bestText(array $rgb): string {
+    $l = $this->luminance($rgb);
+    return $this->contrast(self::TEXT, $l) >= $this->contrast($this->darkText(), $l) ? 'light' : 'dark';
+  }
+
+  /**
+   * Smallest alpha at or above $floor at which a $colour layer passes.
+   *
+   * The general form of solve(): the layer can be any colour, the text either
+   * light or dark, and an optional fixed layer ($under at $under_alpha) can
+   * sit between the background and this one, as a hero's image overlay sits
+   * under its text card. Every block must pass, not just one extreme.
+   *
+   * Steps by 0.02 from the floor, like solve(). The editor badge scores the
+   * same blend with jarvisWcag.blend().
+   *
+   * @return float|null
+   *   The alpha, or NULL when even a solid layer of this colour cannot carry
+   *   the text. The caller then falls back to a colour that can.
+   */
+  public function solveTint(array $blocks, array $colour, string $text, float $floor, ?array $under = NULL, float $under_alpha = 0.0): ?float {
+    $text_l = $text === 'dark' ? $this->darkText() : self::TEXT;
+    $a = max(0.0, min(1.0, $floor));
+    while (TRUE) {
+      $pass = TRUE;
+      foreach ($blocks as $block) {
+        $base = $under === NULL ? $block : $this->blend($block, $under, $under_alpha);
+        if ($this->contrast($text_l, $this->luminance($this->blend($base, $colour, $a))) < self::NEED) {
+          $pass = FALSE;
+          break;
+        }
+      }
+      if ($pass) {
+        return round($a, 2);
+      }
+      if ($a >= 1.0) {
+        return NULL;
+      }
+      $a = min(1.0, $a + 0.02);
+    }
+  }
+
+  /**
+   * A layer of $colour at alpha $a over $c, per sRGB channel.
+   */
+  private function blend(array $c, array $colour, float $a): array {
+    return [
+      $c[0] + ($colour[0] - $c[0]) * $a,
+      $c[1] + ($colour[1] - $c[1]) * $a,
+      $c[2] + ($colour[2] - $c[2]) * $a,
+    ];
+  }
+
+  private function hslToRgb(float $h, float $s, float $l): array {
+    $k = static fn (float $n): float => fmod($n + $h / 30, 12);
+    $a = $s * min($l, 1 - $l);
+    $f = static fn (float $n): float => $l - $a * max(-1, min($k($n) - 3, 9 - $k($n), 1));
+    return [round($f(0) * 255), round($f(8) * 255), round($f(4) * 255)];
+  }
+
+  /**
+   * Per-block averages of the image on a white backing, or NULL.
+   */
+  private function sampleBlocks(string $path): ?array {
     if (!function_exists('imagecreatetruecolor') || !is_readable($path)) {
       return NULL;
     }
@@ -146,21 +264,11 @@ final class OverlayAlpha {
       return NULL;
     }
     $canvas = imagecreatetruecolor(self::SAMPLE, self::SAMPLE);
-    // A transparent PNG samples as black without this, which would tell us a
-    // white overlay is needed on an image that is really whatever shows
-    // through. White is the safer assumption for light text.
     imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
     imagealphablending($canvas, TRUE);
-    imagecopyresampled(
-      $canvas, $source,
-      0, 0, 0, 0,
-      self::SAMPLE, self::SAMPLE,
-      imagesx($source), imagesy($source)
-    );
+    imagecopyresampled($canvas, $source, 0, 0, 0, 0, self::SAMPLE, self::SAMPLE, imagesx($source), imagesy($source));
     imagedestroy($source);
-
-    $best = NULL;
-    $best_luminance = $light_overlay ? 2.0 : -1.0;
+    $blocks = [];
     for ($by = 0; $by < self::SAMPLE; $by += self::BLOCK) {
       for ($bx = 0; $bx < self::SAMPLE; $bx += self::BLOCK) {
         $r = $g = $b = 0;
@@ -173,15 +281,31 @@ final class OverlayAlpha {
           }
         }
         $n = self::BLOCK ** 2;
-        $colour = [$r / $n, $g / $n, $b / $n];
-        $luminance = $this->luminance($colour);
-        if ($light_overlay ? $luminance < $best_luminance : $luminance > $best_luminance) {
-          $best_luminance = $luminance;
-          $best = $colour;
-        }
+        $blocks[] = [$r / $n, $g / $n, $b / $n];
       }
     }
     imagedestroy($canvas);
+    return $blocks;
+  }
+
+  /**
+   * The worst-case block in the image: brightest for light text, darkest for
+   * dark text. Scoring the extreme rather than the whole-image average is the
+   * point — text can cross a bright patch an average would hide.
+   *
+   * @return array|null
+   *   An [r, g, b] average, or NULL when the image could not be decoded.
+   */
+  private function extremeBlock(string $path, bool $light_overlay): ?array {
+    $best = NULL;
+    $best_luminance = $light_overlay ? 2.0 : -1.0;
+    foreach ($this->sampleBlocks($path) ?? [] as $colour) {
+      $luminance = $this->luminance($colour);
+      if ($light_overlay ? $luminance < $best_luminance : $luminance > $best_luminance) {
+        $best_luminance = $luminance;
+        $best = $colour;
+      }
+    }
     return $best;
   }
 
