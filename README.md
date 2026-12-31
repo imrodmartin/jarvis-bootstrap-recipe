@@ -40,6 +40,9 @@ and a configured AI stack. One apply, working site.
 
 - Docker + [ddev](https://ddev.com) (or your own PHP 8.3+ / MariaDB stack)
 - git, with submodule support
+- Drupal 11.5 or later. The recipes install `text_with_summary`, which became
+  its own core module in 11.5 and does not exist in 11.4. A site on 11.4 must
+  update core before applying any Jarvis recipe.
 
 ## Create a site (the supported path)
 
@@ -124,7 +127,7 @@ Make sure PHP is updated and `memory_limit` is high enough for Composer.
 ### 2. Scaffold a fresh Drupal 11 project
 
 ```bash
-composer create-project drupal/recommended-project:^11.4 tmp --no-install \
+composer create-project drupal/recommended-project:^11.5 tmp --no-install \
   && mv tmp/composer.json . \
   && rm -rf tmp
 ```
