@@ -1,0 +1,78 @@
+# Applies both Jarvis recipes to a blank site.
+#
+# source:    the recipes in this repository with the theme submodule. Also called
+#            by the theme repository, which passes its own commit as theme-ref.
+# published: every Monday, the released packages with the newest Drupal and
+#            Canvas, which is what someone installing Jarvis that day gets.
+name: Recipe check
+
+on:
+  pull_request:
+  push:
+    branches: [jarvis-bootstrap-recipe]
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      theme-ref:
+        description: Commit of imrodmartin/jarvis to test instead of the submodule.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: [jarvis, jarvis-existing]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: imrodmartin/jarvis-bootstrap-recipe
+          # Empty means the commit that triggered the run; a call from the theme
+          # repository uses the default branch.
+          ref: ${{ inputs.theme-ref && 'jarvis-bootstrap-recipe' || '' }}
+          submodules: true
+      - if: inputs.theme-ref
+        env:
+          THEME_REF: ${{ inputs.theme-ref }}
+        run: |
+          git -C web/themes/custom/jarvis fetch --depth=1 origin "$THEME_REF"
+          git -C web/themes/custom/jarvis checkout FETCH_HEAD
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pdo_sqlite, redis
+      - run: composer install --no-interaction --no-progress
+      - run: scripts/check-recipe-applies.sh web "recipes/${{ matrix.recipe }}"
+
+  published:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [jarvis-recipe, jarvis-install-recipe]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pdo_sqlite
+      - name: Build a new site
+        run: |
+          composer create-project drupal/recommended-project:^11 "$RUNNER_TEMP/site" --no-install --no-interaction
+          cd "$RUNNER_TEMP/site"
+          composer config minimum-stability alpha
+          composer config prefer-stable true
+          composer config allow-plugins true
+          composer require "imrodmartin/${{ matrix.package }}" -W --no-interaction --no-progress
+      - run: scripts/check-recipe-applies.sh "$RUNNER_TEMP/site/web" "$RUNNER_TEMP/site/recipes/${{ matrix.package }}"
