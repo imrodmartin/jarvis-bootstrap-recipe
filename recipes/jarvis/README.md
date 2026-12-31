@@ -10,9 +10,9 @@ repository-root README for the quick start.
 
 ## Requirements
 
-Drupal 11.5 or a later 11.x, and Jarvis 4.8.4 or later. The recipe installs core's
+Drupal 11.5 or a later 11.x, and Jarvis 4.8.5 or later. The recipe installs core's
 `text_with_summary` module, which exists only in 11.5+ and was removed in
-Drupal 12. Its component config matches theme 4.8.4.
+Drupal 12. Its component config matches theme 4.8.5.
 
 ## What it does
 
