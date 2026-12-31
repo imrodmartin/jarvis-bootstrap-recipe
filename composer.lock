@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5397fcb3411687850ca0dcabb2487f1e",
+    "content-hash": "affd573a6353193df66a55d5f80ff24b",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -1335,7 +1335,7 @@
                     "homepage": "https://www.drupal.org/user/721548"
                 }
             ],
-            "homepage": "https://www.drupal.org/project/ai",
+            "homepage": "https://classic.drupal.org/project/ai",
             "keywords": [
                 "Actively maintained",
                 "Automation"
@@ -5383,7 +5383,7 @@
                 }
             ],
             "description": "Provides a user interface for building and maintaining webforms.",
-            "homepage": "https://www.drupal.org/project/webform",
+            "homepage": "https://classic.drupal.org/project/webform",
             "keywords": [
                 "Actively maintained",
                 "Integrations"
