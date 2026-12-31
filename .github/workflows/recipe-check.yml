@@ -74,5 +74,9 @@ jobs:
           composer config minimum-stability alpha
           composer config prefer-stable true
           composer config allow-plugins true
-          composer require "imrodmartin/${{ matrix.package }}" -W --no-interaction --no-progress
+          # Workaround, remove when Drupal core allows a fixed masterminds/html5:
+          # core-recommended 11.5.1 pins ~2.12.0, which has security advisories,
+          # so Composer refuses every new site. To see if it can go, run the
+          # composer require below without the masterminds/html5 argument.
+          composer require "imrodmartin/${{ matrix.package }}" "masterminds/html5:2.15.1 as 2.12.0" -W --no-interaction --no-progress
       - run: scripts/check-recipe-applies.sh "$RUNNER_TEMP/site/web" "$RUNNER_TEMP/site/recipes/${{ matrix.package }}"
