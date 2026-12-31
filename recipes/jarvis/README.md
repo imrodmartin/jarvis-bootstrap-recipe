@@ -8,6 +8,12 @@ Validated end-to-end on a fresh `standard` install: the recipe applies with
 zero warnings and every demo page (nodes and Canvas pages) renders. See the
 repository-root README for the quick start.
 
+## Requirements
+
+Drupal 11.5 or a later 11.x, and Jarvis 4.8.4 or later. The recipe installs core's
+`text_with_summary` module, which exists only in 11.5+ and was removed in
+Drupal 12. Its component config matches theme 4.8.4.
+
 ## What it does
 
 - **Installs the Jarvis theme** and sets it as the default; applies the theme

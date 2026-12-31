@@ -3,10 +3,12 @@ description: 'Bootstraps a new Drupal site with the Jarvis theme: custom modules
 type: 'Site'
 install:
   # Core + contrib plumbing
-  # Drupal 11.5 moved the "Long text with summary" field type out of `text`
-  # into its own (deprecated) core module. Every body field here is
-  # text_with_summary, and without the module its field settings fail config
-  # validation ("'display_summary' is not a supported key"). Requires 11.5+.
+  # Every Jarvis body field (field_body) is "Long text with summary". Drupal
+  # 11.5 moved that type out of `text` into this module, and a new 11.5 site
+  # does not have it. Not switched to text_long: sites that already run Jarvis
+  # own field_body as text_with_summary, and a text_long field on that storage
+  # fails validation and aborts the recipe. Needs core 11.5, and
+  # the module is gone in 12; see "conflict" in composer.json.
   - text_with_summary
   - media
   - media_library

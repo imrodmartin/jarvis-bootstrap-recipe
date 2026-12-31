@@ -8,6 +8,12 @@ takeover.
 This recipe is the other half. It adds the Jarvis theme and its Canvas
 component library and **changes nothing you already had**.
 
+## Requirements
+
+Drupal 11.5 or a later 11.x, and Jarvis 4.8.4 or later. The recipe installs core's
+`text_with_summary` module, which exists only in 11.5+ and was removed in
+Drupal 12. Its component config matches theme 4.8.4.
+
 ## Install with composer (the normal way)
 
 This recipe is published as a composer package —
@@ -179,7 +185,7 @@ from core recipes (`image_media_type`, `local_video_media_type`,
 If you hit the dead upload on a site installed before this fix: create the
 `video` media type (source `video_file`, source field
 `field_media_video_file`), run `drush cr`, and confirm `active_version` is
-`e8e97fbf1b21add3`. Video Background blocks already placed on pages stay pinned
+`da8cffc6358e40f3` (theme 4.8). Video Background blocks already placed on pages stay pinned
 to the old version — `file` to `entity_reference` is not a backward-compatible
 change, so Canvas's instance updater will not migrate them and they must be
 deleted and re-added.
@@ -279,7 +285,7 @@ want them.
 
 1. `drush cache:rebuild` — this is the SDC registration step, not a formality.
    Components 404 until it runs.
-2. Confirm the library: `drush sqlq "SELECT COUNT(*) FROM config WHERE name LIKE 'canvas.component.sdc.jarvis%'"` — expect 23.
+2. Confirm the library: `drush sqlq "SELECT COUNT(*) FROM config WHERE name LIKE 'canvas.component.sdc.jarvis%'"` — expect 24.
 3. Preview Jarvis on a throwaway page before switching the default theme.
 4. Re-applying is not supported. Snapshot the database first:
    `drush sql:dump --result-file=../pre-jarvis.sql`
