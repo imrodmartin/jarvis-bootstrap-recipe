@@ -12,6 +12,8 @@ type: 'Content type'
 install:
   - node
   - text
+  # field_body's type; its own core module since Drupal 11.5.
+  - text_with_summary
   - options
   - menu_ui
   - canvas

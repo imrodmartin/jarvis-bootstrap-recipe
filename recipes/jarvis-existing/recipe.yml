@@ -13,6 +13,13 @@ install:
   - image
   - link
   - text
+  # Every Jarvis body field (field_body) is "Long text with summary". Drupal
+  # 11.5 moved that type out of `text` into this module, and a new 11.5 site
+  # does not have it. Not switched to text_long: sites that already run Jarvis
+  # own field_body as text_with_summary, and a text_long field on that storage
+  # fails validation and aborts the recipe. Needs core 11.5, and
+  # the module is gone in 12; see "conflict" in composer.json.
+  - text_with_summary
   # image.style.portrait and image.style.jarvis_hero_banner use focal-point effects,
   # and person.twig/image.twig render through them.
   - crop

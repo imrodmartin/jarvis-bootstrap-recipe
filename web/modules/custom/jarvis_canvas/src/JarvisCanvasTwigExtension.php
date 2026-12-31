@@ -9,6 +9,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Render\RendererInterface;
+use Drupal\Core\StreamWrapper\PublicStream;
 use Drupal\file\FileInterface;
 use Drupal\image\ImageStyleInterface;
 use Twig\Extension\AbstractExtension;
@@ -55,6 +56,7 @@ final class JarvisCanvasTwigExtension extends AbstractExtension {
   public function getFilters(): array {
     return [
       new TwigFilter('jarvis_image_style', [$this, 'imageStyle']),
+      new TwigFilter('jarvis_focal_position', [$this, 'focalPosition']),
       new TwigFilter('jarvis_overlay_alpha', [$this, 'overlayAlpha']),
       new TwigFilter('jarvis_color', [$this, 'color']),
       new TwigFilter('jarvis_best_text', [$this, 'bestText']),
@@ -108,6 +110,59 @@ final class JarvisCanvasTwigExtension extends AbstractExtension {
     $this->cache[$key] = ['url' => $url, 'cacheability' => $cacheability];
     $this->bubble($cacheability);
     return $url;
+  }
+
+  /**
+   * Returns an image's focal point as a CSS position, such as '50% 33%'.
+   *
+   * For images that CSS crops (object-fit or background-size: cover). A
+   * centered focal point returns NULL, because CSS already centers and an
+   * inline position would override a site's own stylesheet.
+   *
+   * A CSS position of 25% does not center the point 25% down; it only slides
+   * the crop a quarter of the way. Centering it takes the shape of the box, so
+   * pass $ratio wherever that is known. Without it the point stays in view but
+   * off center.
+   *
+   * @param string|null $src
+   *   The image src as delivered to the component (a public file URL).
+   * @param float|null $ratio
+   *   Width divided by height of the box the image is cropped to.
+   */
+  public function focalPosition(?string $src, ?float $ratio = NULL): ?string {
+    $path = rawurldecode((string) parse_url((string) $src, PHP_URL_PATH));
+    $parts = explode('/' . PublicStream::basePath() . '/', $path, 2);
+    if (count($parts) !== 2 || !$this->entityTypeManager->hasDefinition('crop')) {
+      return NULL;
+    }
+    $uri = 'public://' . $parts[1];
+    $crops = $this->entityTypeManager->getStorage('crop')
+      ->loadByProperties(['type' => 'focal_point', 'uri' => $uri]);
+    $crop = reset($crops);
+
+    // Moving the focal point, or setting the first one, must update the page.
+    $cacheability = new CacheableMetadata();
+    $crop ? $cacheability->addCacheableDependency($crop) : $cacheability->addCacheTags(['crop_list']);
+    $this->bubble($cacheability);
+
+    $size = $crop ? @getimagesize($uri) : FALSE;
+    if (!$size || !$size[0] || !$size[1]) {
+      return NULL;
+    }
+    $position = $crop->position();
+    $x = $position['x'] / $size[0];
+    $y = $position['y'] / $size[1];
+    // Focal points are whole pixels, so a centered one can be a hair off.
+    if (abs($x - 0.5) < 0.01 && abs($y - 0.5) < 0.01) {
+      return NULL;
+    }
+    // How many times longer than the box the image is, on the axis that is cut.
+    $scale = $ratio ? $size[0] / $size[1] / $ratio : 1;
+    $percent = static function (float $point, float $scale): int {
+      $point = $scale > 1 ? ($point * $scale - 0.5) / ($scale - 1) : $point;
+      return (int) round(max(0, min(1, $point)) * 100);
+    };
+    return $percent($x, $scale) . '% ' . $percent($y, 1 / $scale) . '%';
   }
 
   /**
